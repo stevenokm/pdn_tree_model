@@ -32,6 +32,16 @@ namespace pdn_model {
             typedef std::map<int, second_index_tree> first_index_tree;
 
             /**
+             * define second-level tree element
+             */
+            typedef std::pair<int, class metal> second_index_tree_element;
+
+            /**
+             * define first-level tree element
+             */
+            typedef std::pair<int, second_index_tree> first_index_tree_element;
+
+            /**
              * define top-to-first-level iterator
              */
             typedef first_index_tree::iterator first_index_tree_it;
@@ -43,59 +53,80 @@ namespace pdn_model {
             typedef second_index_tree::iterator second_index_tree_it;
             typedef second_index_tree::const_iterator second_index_tree_cit;
 
-			class iterator { 
-				public:
-					typedef metal& reference;
-					typedef metal* pointer;
+            /**
+             * define second-level find result
+             */
+            typedef std::pair<second_index_tree_it, bool> second_index_tree_ret;
 
-					iterator();
-					iterator(const iterator&);
-					~iterator();
+            /**
+             * define first-level find result
+             */
+            typedef std::pair<first_index_tree_it, bool> first_index_tree_ret;
 
-					iterator& operator=(const iterator&);
-					bool operator==(const iterator&) const;
-					bool operator!=(const iterator&) const;
-
-					iterator& operator++();
-					iterator& operator++(int);
-					iterator& operator--();
-					iterator& operator--(int);
-
-					reference operator*() const;
-					pointer operator->() const;
-                
-                private:
-                    first_index_tree_it first_it;
-                    second_index_tree_it second_it;
-			};
+            class iterator;
 			class const_iterator {
+                friend class pdn_tree;
 				public:
-					typedef metal& const_reference;
-					typedef metal* const_pointer;
+					typedef const metal& const_reference;
+					typedef const metal* const_pointer;
 
-					const_iterator ();
-					const_iterator (const const_iterator&);
-					const_iterator (const iterator&);
+					const_iterator();
+					const_iterator(first_index_tree_cit orig_first_it, second_index_tree_cit orig_second_it, const first_index_tree* orig_first_tree);
+					const_iterator(const const_iterator& orig);
+					const_iterator(const iterator& orig);
 					~const_iterator();
 
-					const_iterator& operator=(const const_iterator&);
-					bool operator==(const const_iterator&) const;
-					bool operator!=(const const_iterator&) const;
+					const_iterator& operator=(const const_iterator& orig);
+					bool operator==(const const_iterator& rhs) const;
+					bool operator!=(const const_iterator& rhs) const;
 
 					const_iterator& operator++();
+					const_iterator& operator++(int rhs);
 					const_iterator& operator--();
+					const_iterator& operator--(int rhs);
 
 					const_reference operator*() const;
 					const_pointer operator->() const;
                 private:
                     first_index_tree_cit first_it;
                     second_index_tree_cit second_it;
+                    const first_index_tree* first_tree;
+			};
+			class iterator {
+                friend class pdn_tree;
+                friend class const_interator;
+				public:
+					typedef metal& reference;
+					typedef metal* pointer;
+
+					iterator();
+					iterator(first_index_tree_it orig_first_it, second_index_tree_it orig_second_it, first_index_tree* orig_first_tree);
+					iterator(const iterator& orig);
+					~iterator();
+
+					iterator& operator=(const iterator& orig);
+					bool operator==(const iterator& rhs) const;
+					bool operator!=(const iterator& rhs) const;
+
+					iterator& operator++();
+					iterator& operator++(int rhs);
+					iterator& operator--();
+					iterator& operator--(int rhs);
+
+					reference operator*() const;
+					pointer operator->() const;
+
+					//friend const_iterator::const_iterator(const iterator& orig);
+                private:
+                    first_index_tree_it first_it;
+                    second_index_tree_it second_it;
+                    first_index_tree* first_tree;
 			};
 
 			/**
 			 * class constructor
 			 */
-			pdn_tree(unsigned, orientation);
+			pdn_tree(unsigned layer, orientation metal_orientation);
 
 			/**
 			 * class destructor
@@ -105,45 +136,45 @@ namespace pdn_model {
 			/**
 			 * insert metal into model
 			 */
-			iterator insert(metal); 
-			iterator insert(int, int, int, int);
+			iterator insert(const metal& source_metal);
+			iterator insert(int start_x, int start_y, int end_x, int end_y);
 
 			/**
 			 * remove metal from model
 			 */
-			bool erase(iterator);
+			bool erase(iterator& target);
 
 			/**
 			 * seprate metal into 2 parts
 			 */
-			std::pair<iterator, iterator> seprate(iterator, int);
+			std::pair<iterator, iterator> seprate(iterator& target, int second_index);
 
 			/**
-			 * merge 2 metals into 1 
+			 * merge 2 metals into 1
 			 */
-			iterator merge(iterator, iterator);
+			iterator merge(iterator& source, iterator& target);
 
 			/**
 			 * model legalization
 			 */
-			const bool legalization();
+			bool legalization();
 
-			/** 
+			/**
 			 * set layer orientation
 			 */
-			void set_horizontal_vertical(orientation);
+			void set_horizontal_vertical(orientation metal_orientation);
 
-			/** 
+			/**
 			 * get layer orientation
 			 */
 			const orientation get_horizontal_vertical() const;
 
-			/** 
+			/**
 			 * set layer number
 			 */
-			void set_metal_layer(unsigned);
+			void set_metal_layer(unsigned layer);
 
-			/** 
+			/**
 			 * get layer orientation
 			 */
 			const unsigned get_metal_layer() const;
@@ -160,15 +191,15 @@ namespace pdn_model {
             /**
              * find functions
              */
-            iterator find(int);
-            iterator upper_bound(int);
-            iterator lower_bound(int);
-            first_index_tree_it find_tree(int);
-            first_index_tree_it upper_bound_tree(int);
-            first_index_tree_it lower_bound_tree(int);
+            iterator find(int first_index);
+            iterator upper_bound(int first_index);
+            iterator lower_bound(int first_index);
+            first_index_tree_it find_tree(int first_index);
+            first_index_tree_it upper_bound_tree(int first_index);
+            first_index_tree_it lower_bound_tree(int first_index);
 
-            friend ostream& operator << (ostream& out, const pdn_tree& m);
-            friend istream& operator >> (istream& in, pdn_tree& m);
+            friend ostream& operator<< (ostream& out, const pdn_tree& pdn);
+            friend istream& operator>> (istream& in, pdn_tree& pdn);
 
 		private:
 
@@ -187,6 +218,9 @@ namespace pdn_model {
 			 */
 			first_index_tree    metal_first_index_tree;
 	};
+
+    ostream& operator<< (ostream& out, const pdn_tree& pdn);
+    istream& operator>> (istream& in, pdn_tree& pdn);
 
 }
 
