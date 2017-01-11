@@ -9,13 +9,15 @@ metal::metal(
         int end_x,
         int end_y,
         unsigned layer,
-        orientation metal_orientation)
+        orientation metal_orientation,
+        string metal_net)
 :   metal_start_x(start_x),
     metal_start_y(start_y),
     metal_end_x(end_x),
     metal_end_y(end_y),
     metal_layer(layer),
-    layer_orientation(metal_orientation) {
+    layer_orientation(metal_orientation),
+    metal_net_type(metal_net) {
 
 }
 
@@ -77,5 +79,69 @@ bool metal::shrink_extend(int left, int down, int right, int up) {
 }
 
 bool metal::valid() {
-    return true;
+    if(layer_orientation == pdn_model::horizontal &&
+            this->point_start_y() == this->point_end_y()) {
+        return true;
+    }
+    if(layer_orientation == pdn_model::vertical &&
+            this->point_start_x() == this->point_end_x()) {
+        return true;
+    }
+
+    // else
+    return false;
+}
+const int metal::point_start_x() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return metal_start_x;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return (metal_start_x+metal_end_x)/2;
+    } else {
+        return -1;
+    }
+}
+const int metal::point_start_y() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return (metal_start_y+metal_end_y)/2;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return metal_start_y;
+    } else {
+        return -1;
+    }
+}
+const int metal::point_end_x() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return metal_end_x;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return (metal_start_x+metal_end_x)/2;
+    } else {
+        return -1;
+    }
+}
+const int metal::point_end_y() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return (metal_start_y+metal_end_y)/2;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return metal_end_y;
+    } else {
+        return -1;
+    }
+}
+const int metal::point_width() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return metal_end_y-metal_start_y;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return metal_end_x-metal_start_x;
+    } else {
+        return -1;
+    }
+}
+const int metal::point_length() const {
+    if(layer_orientation == pdn_model::horizontal) {
+        return metal_end_x-metal_start_x;
+    } else if(layer_orientation == pdn_model::vertical) {
+        return metal_end_y-metal_start_y;
+    } else {
+        return -1;
+    }
 }

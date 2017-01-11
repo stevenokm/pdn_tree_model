@@ -137,7 +137,7 @@ namespace pdn_model {
 			 * insert metal into model
 			 */
 			iterator insert(const metal& source_metal);
-			iterator insert(int start_x, int start_y, int end_x, int end_y);
+			iterator insert(int start_x, int start_y, int end_x, int end_y, string net_type);
 
 			/**
 			 * remove metal from model
@@ -145,9 +145,9 @@ namespace pdn_model {
 			bool erase(iterator& target);
 
 			/**
-			 * seprate metal into 2 parts
+			 * split metal into 2 parts
 			 */
-			std::pair<iterator, iterator> seprate(iterator& target, int second_index);
+			std::pair<iterator, iterator> split(iterator& target, int second_index);
 
 			/**
 			 * merge 2 metals into 1

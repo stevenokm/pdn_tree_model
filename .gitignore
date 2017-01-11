@@ -42,3 +42,7 @@ runUnitTests
 
 # google test folder
 googletest
+
+# log & test result
+*.log
+*.xml
