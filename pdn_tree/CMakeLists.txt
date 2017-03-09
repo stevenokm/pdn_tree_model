@@ -1,1 +1,2 @@
-add_library(pdn_tree pdn_tree.cpp metal.cpp)
+file (GLOB SRCS *.cpp)
+add_library(pdn_tree ${SRCS})
