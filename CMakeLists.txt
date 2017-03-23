@@ -11,5 +11,10 @@ add_subdirectory (pdn_tree)
 ###################################
 add_subdirectory (test)
 
+###################################
+# via generator
+###################################
+add_subdirectory (gen_via)
+
 enable_testing()
 add_test (NAME runUnitTests COMMAND test/runUnitTests)
