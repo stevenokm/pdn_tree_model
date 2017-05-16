@@ -24,7 +24,7 @@ using pdn_model::pdn_tree;
 
 namespace po = boost::program_options;
 
-const int sample_x_stepping = 1000;
+const int sample_x_stepping = 100;
 const int sample_start_time = 150; // ps
 const int sample_end_time = 250; // ps
 
@@ -44,7 +44,7 @@ void print_stack_vias(
     }
     // template Nv6_18327251699464
     stringstream via_name;
-    via_name << "Nv1_" << x << y;
+    via_name << "Nv1_" << x << "_" << y;
     // template .MEAS TRAN voltage_avg_nf12/u2/clk_r_REG109470_S11 AVG V(Nf12/u4/clk_r_REG107740_S9) FROM=150ps TO=250ps
     sample_spice_file << ".MEAS TRAN voltage_avg_" << via_name.str()
         << " AVG V(" << via_name.str() << ") "
