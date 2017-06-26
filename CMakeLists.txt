@@ -16,5 +16,10 @@ add_subdirectory (test)
 ###################################
 add_subdirectory (gen_via)
 
+###################################
+# PDN Reader/Writer
+###################################
+add_subdirectory (pdnrw)
+
 enable_testing()
 add_test (NAME runUnitTests COMMAND test/runUnitTests)

@@ -48,7 +48,7 @@ ostream& pdn_model::operator<< (ostream& out, const metal& m) {
     out.width(10); out << m.metal_start_y << ") -> (";
     out.width(10); out << m.metal_end_x << ", ";
     out.width(10); out << m.metal_end_y << ")\t";
-    out << m.metal_layer << " " << m.layer_orientation << endl;
+    out << m.metal_layer << " " << m.layer_orientation;
     return out;
 }
 
