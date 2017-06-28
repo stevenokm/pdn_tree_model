@@ -507,14 +507,37 @@ void gen_two_layer_via(
     for(pdn_tree::iterator it1 = PDN1.begin();
             it1 != PDN1.end();
             it1++) {
-        for(pdn_tree::iterator it2 = PDN2.begin();
-                it2 != PDN2.end();
+
+        int start_index_1;
+        int end_index_1;
+        if(PDN2.get_horizontal_vertical() == pdn_model::horizontal) {
+            start_index_1 = it1->point_start_y();
+            end_index_1 = it1->point_end_y();
+        } else if (PDN2.get_horizontal_vertical() == pdn_model::vertical) {
+            start_index_1 = it1->point_start_x();
+            end_index_1 = it1->point_end_x();
+        }
+
+        for(pdn_tree::iterator it2 = PDN2.lower_bound(start_index_1);
+                it2 != PDN2.upper_bound(end_index_1);
                 it2++) {
             if(it1->net_type() == it2->net_type()) {
                 if(PDN1.get_horizontal_vertical() == pdn_model::vertical) {
-                    print_vias(it1->point_start_x(), it2->point_start_y(), via_list, pdn_block_output_stream, sample_spice_file);
+                    print_vias(
+                            it1->point_start_x(),
+                            it2->point_start_y(),
+                            via_list,
+                            pdn_block_output_stream,
+                            sample_spice_file
+                            );
                 } else if (PDN1.get_horizontal_vertical() == pdn_model::horizontal) {
-                    print_vias(it2->point_start_x(), it1->point_start_y(), via_list, pdn_block_output_stream, sample_spice_file);
+                    print_vias(
+                            it2->point_start_x(),
+                            it1->point_start_y(),
+                            via_list,
+                            pdn_block_output_stream,
+                            sample_spice_file
+                            );
                 }
             }
         } 
@@ -689,16 +712,12 @@ int main(int argc, char** argv) {
     // print the others vias
     vias_list_it++;
     for(    ;
-            pdn_it != pdns_list.end();
+            pdn_it != pdns_list.end()
+            && vias_list_it != vias_lists.end();
             ) {
         pre_pdn_it = pdn_it;
         pdn_it++;
         if(pdn_it != pdns_list.end()) {
-            //print_pdn_block_pdn_tree(
-            //        *pdn_it, 
-            //        pdn_layers[pdn_it->get_metal_layer()], 
-            //        pdn_block_output_stream
-            //        );
             gen_two_layer_via(
                     *pre_pdn_it, 
                     *pdn_it, 
