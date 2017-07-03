@@ -116,7 +116,7 @@ pdn_tree::const_iterator::const_iterator (const iterator& orig)
 pdn_tree::const_iterator::~const_iterator() {
 }
 
-pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator=(const const_iterator& orig) {
+typename pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator=(const const_iterator& orig) {
     first_it = orig.first_it;
     second_it = orig.second_it;
     first_tree = orig.first_tree;
@@ -131,7 +131,7 @@ bool pdn_tree::const_iterator::operator!=(const const_iterator& rhs) const {
     return ! (this->operator==(rhs));
 }
 
-pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator++() {
+typename pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator++() {
    second_it++; // force increase 2nd iterator
    if(second_it == first_it->second.end()) { // if is last element in 2nd tree
        first_it++; // find next 2nd tree
@@ -144,10 +144,10 @@ pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator++()
    }
    return *this;
 }
-pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator++(int rhs) {
+typename pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator++(int rhs) {
     return this->operator++();
 }
-pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator--() {
+typename pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator--() {
    if(second_it == first_it->second.begin()) { // if is first element in 2nd tree
        first_it--; // find previous 2nd tree
        if(first_it != first_tree->begin()) { // if is not first 2nd tree
@@ -162,7 +162,7 @@ pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator--()
    }
    return *this;
 }
-pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator--(int rhs) {
+typename pdn_tree::const_iterator::const_iterator& pdn_tree::const_iterator::operator--(int rhs) {
     return this->operator--();
 }
 

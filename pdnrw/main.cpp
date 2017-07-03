@@ -436,27 +436,13 @@ list<pdn_tree> parse_pdn_block(
             ury = temp_float * 1000;
             file_line >> temp_layer;
             file_line >> temp_net;
-            int aspect_ratio;
-            if( (ury - lly) <= 0 ) {
-                aspect_ratio = INT_MAX;
-            } else {
-                aspect_ratio = (urx - llx) / (ury - lly);
-            }
-            pdn_block_output_file << "RATIO: " << aspect_ratio << endl
-                                    << "# ";
             for(list<pdn_tree>::iterator it = pdn_list.begin();
                     it != pdn_list.end();
                     it++) {
                 if(pdn_layers[it->get_metal_layer()] 
                         == temp_layer) {
-                    if(aspect_ratio > 1 && it->get_horizontal_vertical() == pdn_model::horizontal 
-                            || aspect_ratio < 1 && it->get_horizontal_vertical() == pdn_model::vertical)
-                    {
-                        pdn_tree::iterator pdn_it = it->insert(llx, lly, urx, ury, temp_net);
-                        pdn_block_output_file << "INSERT " << pdn_layers[it->get_metal_layer()] << " " << *pdn_it << endl;
-                    } else {
-                        pdn_block_output_file << "DROP " << line << endl;
-                    }
+                    pdn_tree::iterator pdn_it = it->insert(llx, lly, urx, ury, temp_net);
+                    pdn_block_output_file << "INSERT " << pdn_layers[it->get_metal_layer()] << " " << *pdn_it << endl;
                     break;   
                 }
             }
