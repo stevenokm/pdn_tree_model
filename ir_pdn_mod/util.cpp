@@ -387,8 +387,8 @@ list<PDN> parse_pdn_block(istream& pdn_block_file,
         if (pdn_layers[it->get_metal_layer()] == temp_layer) {
           PDN::iterator pdn_it = it->insert(llx, lly, urx, ury, temp_net);
           pdn_block_output_file << "INSERT "
-            << pdn_layers[it->get_metal_layer()] << " "
-            << *pdn_it << endl;
+                                << pdn_layers[it->get_metal_layer()] << " "
+                                << *pdn_it << endl;
           break;
         }
       }
@@ -414,7 +414,6 @@ void print_pdn_block_pdn_tree(PDN& pdn_layer,
                           << (float)pdn_it->end_y() / 1000 << " " << layer_name
                           << " " << pdn_it->net_type() << endl;
     pdn_block_output_file << "# PAYLOAD " << pdn_it->get_payload() << endl;
-
   }
 }
 
@@ -462,19 +461,20 @@ void gen_two_layer_via(PDN& PDN1,
 
 void mod_pdn_block_list(list<PDN>& pdns_list) {}
 void pdn_to_grid(PDN& pdn, list<int> second_index_list) {
-  for(list<int>::iterator idx_it = second_index_list.begin();
-      idx_it != second_index_list.end(); idx_it++) {
-      //cout << *idx_it << " ";
-    for(PDN::iterator metal_it = pdn.begin(); metal_it != pdn.end();) {
+  for (list<int>::iterator idx_it = second_index_list.begin();
+       idx_it != second_index_list.end();
+       idx_it++) {
+    // cout << *idx_it << " ";
+    for (PDN::iterator metal_it = pdn.begin(); metal_it != pdn.end();) {
       PDN::iterator result_it = pdn.split(metal_it, *idx_it).second;
-      if(result_it == pdn.end()) {
+      if (result_it == pdn.end()) {
         metal_it++;
       } else {
         metal_it = result_it;
       }
     }
   }
-  //cout << endl;
+  // cout << endl;
 }
 
 void import_ir_map(list<PDN>& pdns_list, istream& ir_map_file) {
@@ -490,22 +490,31 @@ void import_ir_map(list<PDN>& pdns_list, istream& ir_map_file) {
 
     list<PDN>::iterator pdn_it = pdns_list.begin();
     for (pdn_it++; pdn_it != pdns_list.end(); pdn_it++) {
-      int first_idx = (pdn_it->get_horizontal_vertical() == pdn_model::vertical) ? temp.x : temp.y;
-      int second_idx = (pdn_it->get_horizontal_vertical() == pdn_model::vertical) ? temp.y : temp.x;
-      PDN::first_index_tree_it first_upper_bound = pdn_it->upper_bound_tree(first_idx);
+      int first_idx = (pdn_it->get_horizontal_vertical() == pdn_model::vertical)
+                          ? temp.x
+                          : temp.y;
+      int second_idx =
+          (pdn_it->get_horizontal_vertical() == pdn_model::vertical) ? temp.y
+                                                                     : temp.x;
+      PDN::first_index_tree_it first_upper_bound =
+          pdn_it->upper_bound_tree(first_idx);
       first_upper_bound++;
-      for (PDN::first_index_tree_it first_it = pdn_it->lower_bound_tree(first_idx);
+      for (PDN::first_index_tree_it first_it =
+               pdn_it->lower_bound_tree(first_idx);
            first_it != first_upper_bound &&
-           first_it != pdn_it->first_tree_end();
+               first_it != pdn_it->first_tree_end();
            first_it++) {
-        PDN::second_index_tree_it second_upper_bound = first_it->second.upper_bound(second_idx);
+        PDN::second_index_tree_it second_upper_bound =
+            first_it->second.upper_bound(second_idx);
         second_upper_bound++;
-        for (PDN::second_index_tree_it second_it = first_it->second.lower_bound(second_idx);
-            second_it != second_upper_bound &&
-            second_it != first_it->second.end();
-            second_it++) { 
-          //if(abs(second_it->second.get_payload()) > abs(value)) {
-          //second_it->second.get_payload().ir_map_list.push_back(ir_map::ir_map_element(x, y, value));
+        for (PDN::second_index_tree_it second_it =
+                 first_it->second.lower_bound(second_idx);
+             second_it != second_upper_bound &&
+                 second_it != first_it->second.end();
+             second_it++) {
+          // if(abs(second_it->second.get_payload()) > abs(value)) {
+          // second_it->second.get_payload().ir_map_list.push_back(ir_map::ir_map_element(x,
+          // y, value));
           second_it->second.get_payload().ir_map_list.push_back(temp);
           //}
         }

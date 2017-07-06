@@ -29,7 +29,7 @@ using std::vector;
 using pdn_model::pdn_tree;
 using pdn_model::orientation;
 
-//typedef pdn_tree<list< typename ir_map > > PDN;
+// typedef pdn_tree<list< typename ir_map > > PDN;
 
 namespace po = boost::program_options;
 
@@ -55,8 +55,7 @@ int main(int argc, char** argv) {
       "row_block_via_output",
       po::value<string>(),
       "set row block via only output file path")(
-      "ir_map", po::value<string>(),
-      "set ir map file path")(
+      "ir_map", po::value<string>(), "set ir map file path")(
       "pdn_block", po::value<string>(), "set pdn block file path")(
       "pdn_block_output",
       po::value<string>(),
@@ -149,8 +148,7 @@ int main(int argc, char** argv) {
   if (vm.count("ir_map")) {
     ir_map_file.open(vm["ir_map"].as<string>().c_str());
     if (!ir_map_file.is_open()) {
-      cerr << "Cannot open file " << vm["ir_map"].as<string>().c_str()
-           << endl;
+      cerr << "Cannot open file " << vm["ir_map"].as<string>().c_str() << endl;
       use_ir_map = false;
     } else {
       use_ir_map = true;
@@ -173,22 +171,22 @@ int main(int argc, char** argv) {
 
   // do something on here
   // split PDN to grid
-  for(pdn_it++;pdn_it != pdns_list.end();) {
+  for (pdn_it++; pdn_it != pdns_list.end();) {
     list<PDN>::iterator target_pdn_it = pdn_it;
     pdn_it++;
-    if(pdn_it == pdns_list.end()) {
+    if (pdn_it == pdns_list.end()) {
       break;
     }
     list<int> idx_list;
-    for(PDN::first_index_tree_it idx_it = pdn_it->lower_bound_tree(INT_MIN);
-        idx_it != pdn_it->upper_bound_tree(INT_MAX);
-        idx_it++) {
+    for (PDN::first_index_tree_it idx_it = pdn_it->lower_bound_tree(INT_MIN);
+         idx_it != pdn_it->upper_bound_tree(INT_MAX);
+         idx_it++) {
       idx_list.push_back(idx_it->first);
     }
     pdn_to_grid(*target_pdn_it, idx_list);
   }
   // import ir map
-  if(use_ir_map) {
+  if (use_ir_map) {
     import_ir_map(pdns_list, ir_map_file);
   }
   // mod PDN

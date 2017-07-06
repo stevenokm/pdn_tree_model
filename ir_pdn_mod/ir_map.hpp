@@ -12,23 +12,24 @@ using std::ostream;
 using std::istream;
 
 class ir_map {
-  public:
-    class ir_map_element {
-      public:
-        int x;
-        int y;
-        double value;
-        
-        ir_map_element(int x, int y, double value);
-        ir_map_element();
+ public:
+  class ir_map_element {
+   public:
+    int x;
+    int y;
+    double value;
 
-        friend ostream& operator<<(ostream& out, const ir_map_element& ir_map_element);
-        friend istream& operator>>(istream& in, ir_map_element& ir_map_element);
-    };
-    
-    list<ir_map_element> ir_map_list;
-    
-    friend ostream& operator<<(ostream& out, const ir_map& ir_map);
+    ir_map_element(int x, int y, double value);
+    ir_map_element();
+
+    friend ostream& operator<<(ostream& out,
+                               const ir_map_element& ir_map_element);
+    friend istream& operator>>(istream& in, ir_map_element& ir_map_element);
+  };
+
+  list<ir_map_element> ir_map_list;
+
+  friend ostream& operator<<(ostream& out, const ir_map& ir_map);
 };
 
 #endif

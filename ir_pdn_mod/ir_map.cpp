@@ -1,8 +1,10 @@
 #include "ir_map.hpp"
 
-ostream& operator<<(ostream& out, const ir_map::ir_map_element& ir_map_element) {
+ostream& operator<<(ostream& out,
+                    const ir_map::ir_map_element& ir_map_element) {
   out << std::fixed;
-  return out << ir_map_element.x << " " << ir_map_element.y << " " << std::setprecision(9) << ir_map_element.value;
+  return out << ir_map_element.x << " " << ir_map_element.y << " "
+             << std::setprecision(9) << ir_map_element.value;
 }
 
 istream& operator>>(istream& in, ir_map::ir_map_element& ir_map_element) {
@@ -13,24 +15,23 @@ istream& operator>>(istream& in, ir_map::ir_map_element& ir_map_element) {
   ir_map_element.y = atoi(buf);
   in.getline(buf, 256);
   ir_map_element.value = atof(buf);
-  return in; 
+  return in;
 }
 
 ostream& operator<<(ostream& out, const ir_map& ir_map_table) {
-  //std::copy(std::begin(ir_map.ir_map_list), std::end(ir_map.ir_map_list),std::ostream_iterator<ir_map::ir_map_element>(out, " "));
-  for(list<ir_map::ir_map_element>::const_iterator ir_map_it = ir_map_table.ir_map_list.begin();
-      ir_map_it != ir_map_table.ir_map_list.end();
-      ir_map_it ++) {
+  // std::copy(std::begin(ir_map.ir_map_list),
+  // std::end(ir_map.ir_map_list),std::ostream_iterator<ir_map::ir_map_element>(out,
+  // " "));
+  for (list<ir_map::ir_map_element>::const_iterator ir_map_it =
+           ir_map_table.ir_map_list.begin();
+       ir_map_it != ir_map_table.ir_map_list.end();
+       ir_map_it++) {
     out << *ir_map_it << " ";
   }
   return out;
 }
 
 ir_map::ir_map_element::ir_map_element(int x, int y, double value)
-: x(x), y(y), value(value) {
+    : x(x), y(y), value(value) {}
 
-}
-
-ir_map::ir_map_element::ir_map_element() {
-
-}
+ir_map::ir_map_element::ir_map_element() {}

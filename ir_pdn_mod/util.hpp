@@ -21,7 +21,7 @@ using std::vector;
 using pdn_model::pdn_tree;
 using pdn_model::orientation;
 
-typedef pdn_tree< ir_map > PDN;
+typedef pdn_tree<ir_map> PDN;
 
 const int sample_x_stepping = 100;
 const int sample_start_time = 150;  // ps
