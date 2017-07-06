@@ -29,7 +29,7 @@ using std::vector;
 using pdn_model::pdn_tree;
 using pdn_model::orientation;
 
-typedef pdn_tree<int> PDN;
+//typedef pdn_tree<list< typename ir_map > > PDN;
 
 namespace po = boost::program_options;
 
@@ -40,9 +40,11 @@ int main(int argc, char** argv) {
   ifstream row_block_header_file;
   ofstream spice_file;
   ofstream row_block_output_file;
+  ifstream ir_map_file;
   bool spice_use_output = false;
   bool row_use_cout = false;
   bool pdn_use_cout = false;
+  bool use_ir_map = false;
 
   // Declare the supported options.
   po::options_description desc("Allowed options");
@@ -53,6 +55,8 @@ int main(int argc, char** argv) {
       "row_block_via_output",
       po::value<string>(),
       "set row block via only output file path")(
+      "ir_map", po::value<string>(),
+      "set ir map file path")(
       "pdn_block", po::value<string>(), "set pdn block file path")(
       "pdn_block_output",
       po::value<string>(),
@@ -142,6 +146,20 @@ int main(int argc, char** argv) {
   ostream& pdn_block_output_stream =
       (pdn_use_cout ? cout : pdn_block_output_file);
 
+  if (vm.count("ir_map")) {
+    ir_map_file.open(vm["ir_map"].as<string>().c_str());
+    if (!ir_map_file.is_open()) {
+      cerr << "Cannot open file " << vm["ir_map"].as<string>().c_str()
+           << endl;
+      use_ir_map = false;
+    } else {
+      use_ir_map = true;
+    }
+  } else {
+    cerr << "IR map is not specified." << endl;
+    use_ir_map = false;
+  }
+
   // define layer structure
   vector<string> pdn_layers;
   vector<orientation> layers_orientation;
@@ -151,18 +169,33 @@ int main(int argc, char** argv) {
   list<PDN> pdns_list;
   pdns_list = parse_pdn_block(
       pdn_block_file, pdn_layers, layers_orientation, pdn_block_output_stream);
+  list<PDN>::iterator pdn_it = pdns_list.begin();
 
   // do something on here
+  // split PDN to grid
+  for(pdn_it++;pdn_it != pdns_list.end();) {
+    list<PDN>::iterator target_pdn_it = pdn_it;
+    pdn_it++;
+    if(pdn_it == pdns_list.end()) {
+      break;
+    }
+    list<int> idx_list;
+    for(PDN::first_index_tree_it idx_it = pdn_it->lower_bound_tree(INT_MIN);
+        idx_it != pdn_it->upper_bound_tree(INT_MAX);
+        idx_it++) {
+      idx_list.push_back(idx_it->first);
+    }
+    pdn_to_grid(*target_pdn_it, idx_list);
+  }
+  // import ir map
+  if(use_ir_map) {
+    import_ir_map(pdns_list, ir_map_file);
+  }
+  // mod PDN
   mod_pdn_block_list(pdns_list);
   // do something end here
 
-  list<PDN>::iterator pdn_it = pdns_list.begin();
-  for (pdn_it++; pdn_it != pdns_list.end(); pdn_it++) {
-    print_pdn_block_pdn_tree(*pdn_it,
-                             pdn_layers[pdn_it->get_metal_layer()],
-                             pdn_block_output_stream);
-  }
-
+  // print row block info
   pdn_it = pdns_list.begin();
   pdn_it++;
   gen_row_block_via(row_block_header_file,
@@ -172,12 +205,22 @@ int main(int argc, char** argv) {
                     spice_stream,
                     pdns_list.front());
 
+  // print pdn block info
+  // print .metal section
+  pdn_it = pdns_list.begin();
+  for (pdn_it++; pdn_it != pdns_list.end(); pdn_it++) {
+    print_pdn_block_pdn_tree(*pdn_it,
+                             pdn_layers[pdn_it->get_metal_layer()],
+                             pdn_block_output_stream);
+  }
+
+  // print .via section
+  // print the upper layer of follow pins
   list<list<string> >::iterator vias_list_it = vias_lists.begin();
   pdn_it = pdns_list.begin();
   list<PDN>::iterator pre_pdn_it = pdn_it;
   pdn_it++;
 
-  // print the upper layer of follow pins
   list<string> upper_follow_pin_name(1, vias_list_it->back());
   if (pdn_it != pdns_list.end()) {
     gen_two_layer_via(*pre_pdn_it,

@@ -5,6 +5,7 @@ project (pdn_tree_model)
 # CXXFLAGS
 ###################################
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=gnu++0x")
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -pg")
 
 ###################################
 # model source code

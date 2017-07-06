@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "pdn_tree.hpp"
+#include "ir_map.hpp"
 
 using std::string;
 using std::ofstream;
@@ -20,7 +21,7 @@ using std::vector;
 using pdn_model::pdn_tree;
 using pdn_model::orientation;
 
-typedef pdn_tree<int> PDN;
+typedef pdn_tree< ir_map > PDN;
 
 const int sample_x_stepping = 100;
 const int sample_start_time = 150;  // ps
@@ -67,5 +68,7 @@ void gen_two_layer_via(PDN& PDN1,
                        ostream& sample_spice_file);
 
 void mod_pdn_block_list(list<PDN>& pdns_list);
+void pdn_to_grid(PDN& pdn, list<int> second_index_list);
+void import_ir_map(list<PDN>& pdn, istream& ir_map_file);
 
 #endif

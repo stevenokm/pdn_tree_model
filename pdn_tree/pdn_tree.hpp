@@ -210,6 +210,7 @@ class pdn_tree {
   first_index_tree_it find_tree(int first_index);
   first_index_tree_it upper_bound_tree(int first_index);
   first_index_tree_it lower_bound_tree(int first_index);
+  first_index_tree_it first_tree_end() { return metal_first_index_tree.end(); }
 
   template <typename U>
   friend ostream& operator<<(ostream& out, const pdn_tree<U>& pdn);
