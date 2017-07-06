@@ -44,4 +44,4 @@ include_directories (${pdn_tree_model_SOURCE_DIR}/pdn_tree)
 # Add test cpp file
 add_executable (runUnitTests unit_test.cpp)
 # Link test executable against gtest & gtest_main
-target_link_libraries (runUnitTests gtest gtest_main pdn_tree)
+target_link_libraries (runUnitTests gtest gtest_main)

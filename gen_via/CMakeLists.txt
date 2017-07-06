@@ -17,4 +17,4 @@ include_directories (${pdn_tree_model_SOURCE_DIR}/pdn_tree)
 file (GLOB GEN_VIA_SRCS *.cpp)
 add_executable (gen_via ${GEN_VIA_SRCS})
 # Link executable
-target_link_libraries (gen_via pdn_tree ${Boost_LIBRARIES})
+target_link_libraries (gen_via ${Boost_LIBRARIES})

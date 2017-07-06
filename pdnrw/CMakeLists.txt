@@ -17,4 +17,4 @@ include_directories (${pdn_tree_model_SOURCE_DIR}/pdn_tree)
 file (GLOB PDNRW_SRCS *.cpp)
 add_executable (pdnrw ${PDNRW_SRCS})
 # Link executable
-target_link_libraries (pdnrw pdn_tree ${Boost_LIBRARIES})
+target_link_libraries (pdnrw ${Boost_LIBRARIES})
