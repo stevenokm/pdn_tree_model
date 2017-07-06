@@ -333,79 +333,75 @@ void gen_row_block_via(istream& row_block_header_file,
   }
 }
 
-list< PDN > parse_pdn_block(
-        istream& pdn_block_file,
-        vector<string>& pdn_layers,
-        vector<pdn_model::orientation>& layers_orientation,
-        ostream& pdn_block_output_file
-        )
-{
-    string line;
-    int llx;
-    int lly;
-    int urx;
-    int ury;
-    int count = 0;
-    
-    list< PDN > pdn_list;
-    for(int i = 0; i < pdn_layers.size(); i++) {
-       pdn_list.push_back(PDN(i,layers_orientation[i])); 
-    }
+list<PDN> parse_pdn_block(istream& pdn_block_file,
+                          vector<string>& pdn_layers,
+                          vector<pdn_model::orientation>& layers_orientation,
+                          ostream& pdn_block_output_file) {
+  string line;
+  int llx;
+  int lly;
+  int urx;
+  int ury;
+  int count = 0;
 
-    while(getline(pdn_block_file, line)) {
-        stringstream file_line(line);
-        string token;
-        float temp_float;
+  list<PDN> pdn_list;
+  for (int i = 0; i < pdn_layers.size(); i++) {
+    pdn_list.push_back(PDN(i, layers_orientation[i]));
+  }
 
-        file_line >> token;
-        pdn_block_output_file << "# ";
-        if(token == ".pdn_block") {
-            file_line >> temp_float;
-            llx = temp_float * 1000;
-            file_line >> temp_float;
-            lly = temp_float * 1000;
-            file_line >> temp_float;
-            urx = temp_float * 1000;
-            file_line >> temp_float;
-            ury = temp_float * 1000;
-            pdn_block_output_file << "PDN block ((" << llx << " " << lly << ") "
-                << "(" << urx << " " << ury << "))" << endl;
-            pdn_block_output_file << line << endl;
-            if(count > 0) {
-                return pdn_list;
-            } else {
-                count++;
-            }
-        } else if (token == ".metal") {
-            string temp_layer;
-            string temp_net;
-            file_line >> temp_float;
-            llx = temp_float * 1000;
-            file_line >> temp_float;
-            lly = temp_float * 1000;
-            file_line >> temp_float;
-            urx = temp_float * 1000;
-            file_line >> temp_float;
-            ury = temp_float * 1000;
-            file_line >> temp_layer;
-            file_line >> temp_net;
-            for(list< PDN >::iterator it = pdn_list.begin();
-                    it != pdn_list.end();
-                    it++) {
-                if(pdn_layers[it->get_metal_layer()] 
-                        == temp_layer) {
-                    PDN::iterator pdn_it = it->insert(llx, lly, urx, ury, temp_net);
-                    pdn_block_output_file << "INSERT " << pdn_layers[it->get_metal_layer()] << " " << *pdn_it << endl;
-                    break;   
-                }
-            }
-        } else if (token == ".bump") {
-            pdn_block_output_file << token << endl
-                << line << endl;
-        } else {
-            pdn_block_output_file << line << endl;
+  while (getline(pdn_block_file, line)) {
+    stringstream file_line(line);
+    string token;
+    float temp_float;
+
+    file_line >> token;
+    pdn_block_output_file << "# ";
+    if (token == ".pdn_block") {
+      file_line >> temp_float;
+      llx = temp_float * 1000;
+      file_line >> temp_float;
+      lly = temp_float * 1000;
+      file_line >> temp_float;
+      urx = temp_float * 1000;
+      file_line >> temp_float;
+      ury = temp_float * 1000;
+      pdn_block_output_file << "PDN block ((" << llx << " " << lly << ") "
+                            << "(" << urx << " " << ury << "))" << endl;
+      pdn_block_output_file << line << endl;
+      if (count > 0) {
+        return pdn_list;
+      } else {
+        count++;
+      }
+    } else if (token == ".metal") {
+      string temp_layer;
+      string temp_net;
+      file_line >> temp_float;
+      llx = temp_float * 1000;
+      file_line >> temp_float;
+      lly = temp_float * 1000;
+      file_line >> temp_float;
+      urx = temp_float * 1000;
+      file_line >> temp_float;
+      ury = temp_float * 1000;
+      file_line >> temp_layer;
+      file_line >> temp_net;
+      for (list<PDN>::iterator it = pdn_list.begin(); it != pdn_list.end();
+           it++) {
+        if (pdn_layers[it->get_metal_layer()] == temp_layer) {
+          PDN::iterator pdn_it = it->insert(llx, lly, urx, ury, temp_net);
+          pdn_block_output_file << "INSERT "
+                                << pdn_layers[it->get_metal_layer()] << " "
+                                << *pdn_it << endl;
+          break;
         }
       }
+    } else if (token == ".bump") {
+      pdn_block_output_file << token << endl << line << endl;
+    } else {
+      pdn_block_output_file << line << endl;
+    }
+  }
   return pdn_list;
 }
 
