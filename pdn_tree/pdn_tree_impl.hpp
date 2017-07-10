@@ -234,14 +234,57 @@ typename pdn_tree<T>::iterator pdn_tree<T>::insert(
   if (layer_orientation == pdn_model::vertical) {
     ret_1 = metal_first_index_tree.insert(first_index_tree_element(
         source_metal.point_start_x(), second_index_tree()));
-    ret_2 = ret_1.first->second.insert(second_index_tree_element(
-        source_metal.point_start_y(), metal<T>(source_metal)));
-    // TODO: merge if collision
+
+    int new_lly = source_metal.point_start_y();
+    second_index_tree& second_map = ret_1.first->second;
+    if (!second_map.empty()) {
+      second_index_tree_it pre_metal_it =
+          second_map.upper_bound(source_metal.point_start_y());
+      pre_metal_it--;
+      // if collision, insert exclusive part to pdn model
+      if (pre_metal_it->second.point_end_y() > source_metal.point_start_y()) {
+        new_lly = pre_metal_it->second.point_end_y();
+      }
+    }
+
+    ret_2 = second_map.insert(
+        second_index_tree_element(new_lly,
+                                  metal<T>(source_metal.start_x(),
+                                           new_lly,
+                                           source_metal.end_x(),
+                                           source_metal.end_y(),
+                                           source_metal.layer(),
+                                           source_metal.metal_orientation(),
+                                           source_metal.net_type(),
+                                           source_metal.get_payload())));
   } else if (layer_orientation == pdn_model::horizontal) {
     ret_1 = metal_first_index_tree.insert(first_index_tree_element(
         source_metal.point_start_y(), second_index_tree()));
     ret_2 = ret_1.first->second.insert(second_index_tree_element(
         source_metal.point_start_x(), metal<T>(source_metal)));
+
+    int new_llx = source_metal.point_start_x();
+    second_index_tree& second_map = ret_1.first->second;
+    if (!second_map.empty()) {
+      second_index_tree_it pre_metal_it =
+          second_map.upper_bound(source_metal.point_start_x());
+      pre_metal_it--;
+      // if collision, insert exclusive part to pdn model
+      if (pre_metal_it->second.point_end_x() > source_metal.point_start_x()) {
+        new_llx = pre_metal_it->second.point_end_y();
+      }
+    }
+
+    ret_2 = ret_1.first->second.insert(
+        second_index_tree_element(new_llx,
+                                  metal<T>(new_llx,
+                                           source_metal.start_y(),
+                                           source_metal.end_x(),
+                                           source_metal.end_y(),
+                                           source_metal.layer(),
+                                           source_metal.metal_orientation(),
+                                           source_metal.net_type(),
+                                           source_metal.get_payload())));
   }
   return pdn_tree<T>::iterator(
       ret_1.first, ret_2.first, &metal_first_index_tree);

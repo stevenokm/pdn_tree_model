@@ -4,14 +4,14 @@ using namespace pdn_model;
 using std::endl;
 
 template <typename T>
-metal<T>::metal(int start_x,
-                int start_y,
-                int end_x,
-                int end_y,
-                unsigned layer,
-                orientation metal_orientation,
-                string metal_net,
-                T data)
+metal<T>::metal(const int& start_x,
+                const int& start_y,
+                const int& end_x,
+                const int& end_y,
+                const unsigned& layer,
+                const orientation& metal_orientation,
+                const string& metal_net,
+                const T& data)
     : metal_start_x(start_x),
       metal_start_y(start_y),
       metal_end_x(end_x),

@@ -441,7 +441,7 @@ void gen_two_layer_via(PDN PDN1,
     }
 
     for (PDN::iterator it2 = PDN2.lower_bound(start_index_1);
-         it2 != PDN2.upper_bound(end_index_1);
+         it2 != PDN2.upper_bound(end_index_1) && it2 != PDN2.end();
          it2++) {
       if (it1->net_type() == it2->net_type()) {
         if (PDN1.get_horizontal_vertical() == pdn_model::vertical) {

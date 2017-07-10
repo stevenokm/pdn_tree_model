@@ -26,14 +26,14 @@ typedef enum orientation_enum {
 template <typename T = int>
 class metal {
  public:
-  metal(int start_x,
-        int start_y,
-        int end_x,
-        int end_y,
-        unsigned layer,
-        orientation metal_orientation,
-        string metal_net,
-        T data = T());
+  metal(const int& start_x,
+        const int& start_y,
+        const int& end_x,
+        const int& end_y,
+        const unsigned& layer,
+        const orientation& metal_orientation,
+        const string& metal_net,
+        const T& data = T());
   ~metal();
 
   const int start_x() const {
