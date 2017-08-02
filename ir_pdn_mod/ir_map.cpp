@@ -1,10 +1,14 @@
 #include "ir_map.hpp"
 
+using std::endl;
+
 ostream& operator<<(ostream& out,
                     const ir_map::ir_map_element& ir_map_element) {
   out << std::fixed;
-  return out << ir_map_element.x << " " << ir_map_element.y << " "
-             << std::setprecision(9) << ir_map_element.value;
+  std::streamsize ss = out.precision();
+  return out << endl
+    << "# " << ir_map_element.x << " " << ir_map_element.y << " "
+             << std::setprecision(9) << ir_map_element.value << std::setprecision(ss);
 }
 
 istream& operator>>(istream& in, ir_map::ir_map_element& ir_map_element) {
@@ -28,6 +32,7 @@ ostream& operator<<(ostream& out, const ir_map& ir_map_table) {
        ir_map_it++) {
     out << *ir_map_it << " ";
   }
+  out << (ir_map_table.need_fix ? "True" : "False");
   return out;
 }
 
@@ -35,3 +40,6 @@ ir_map::ir_map_element::ir_map_element(int x, int y, double value)
     : x(x), y(y), value(value) {}
 
 ir_map::ir_map_element::ir_map_element() {}
+
+ir_map::ir_map()
+    : need_fix(false) {}

@@ -28,6 +28,9 @@ class ir_map {
   };
 
   list<ir_map_element> ir_map_list;
+  bool need_fix;
+
+  ir_map();
 
   friend ostream& operator<<(ostream& out, const ir_map& ir_map);
 };

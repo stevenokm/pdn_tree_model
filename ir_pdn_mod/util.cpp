@@ -5,6 +5,7 @@
 #include <list>
 #include <vector>
 #include <climits>
+#include <algorithm>
 
 #include "pdn_tree.hpp"
 #include "util.hpp"
@@ -21,6 +22,9 @@ using std::stringstream;
 using std::getline;
 using std::list;
 using std::vector;
+using std::max;
+using std::min;
+using std::make_pair;
 
 using pdn_model::pdn_tree;
 using pdn_model::orientation;
@@ -437,8 +441,10 @@ void gen_two_layer_via(PDN& PDN1,
       end_index_1 = it1->point_end_x();
     }
 
-    for (PDN::iterator it2 = PDN2.lower_bound(start_index_1);
-         it2 != PDN2.upper_bound(end_index_1) && it2 != PDN2.end();
+    PDN::iterator PDN2_lower_bound = PDN2.lower_bound(start_index_1);
+    PDN::iterator PDN2_upper_bound = PDN2.upper_bound(end_index_1);
+    for (PDN::iterator it2 = PDN2_lower_bound;
+         it2 != PDN2_upper_bound && it2 != PDN2.end();
          it2++) {
       if (it1->net_type() == it2->net_type()) {
         if (PDN1.get_horizontal_vertical() == pdn_model::vertical) {
@@ -459,24 +465,580 @@ void gen_two_layer_via(PDN& PDN1,
   }
 }
 
-void mod_pdn_block_list(list<PDN>& pdns_list) {}
 void pdn_to_grid(PDN& pdn, list<int> second_index_list) {
   for (list<int>::iterator idx_it = second_index_list.begin();
        idx_it != second_index_list.end();
        idx_it++) {
-    // cout << *idx_it << " ";
-    for (PDN::iterator metal_it = pdn.begin(); metal_it != pdn.end();) {
-      PDN::iterator result_it = pdn.split(metal_it, *idx_it).second;
-      if (result_it == pdn.end()) {
-        metal_it++;
-      } else {
-        metal_it = result_it;
+    cout << "SPLIT: " << *idx_it << endl;
+    for (PDN::iterator metal_it = pdn.begin(); metal_it != pdn.end(); metal_it++) {
+      pair<PDN::iterator, PDN::iterator> result_it = pdn.split(metal_it, *idx_it);
+      if (result_it.second != pdn.end()) {
+        metal_it = result_it.second;
+        cout << "ORIG " << *result_it.first << endl;
+        cout << "INSERT " << *result_it.second << endl;
       }
     }
   }
-  // cout << endl;
+  cout << endl;
 }
 
+void mod_pdn_block_list(list<PDN>& pdns_list, const map_2d& M1_gradient_map,
+  const map_2d& M7_gradient_map) {
+
+  list<PDN>::iterator pdn_m6_it = pdns_list.begin();
+  pdn_m6_it++;
+  list<int> idx_list;
+  for (PDN::first_index_tree_it idx_it = pdn_m6_it->first_tree_begin();
+       idx_it != pdn_m6_it->first_tree_end();
+       idx_it++) {
+    idx_list.push_back(idx_it->first);
+  }
+
+  list<PDN>::iterator pdn_mrdl_it = pdns_list.end();
+  pdn_mrdl_it--;
+  list<PDN>::iterator pdn_m7_it = pdn_mrdl_it;
+  pdn_m7_it--;
+
+  gen_m1_fix_pdn(*pdn_m6_it, *pdn_m7_it, M1_gradient_map);
+  scale_m7_width(*pdn_m7_it, *pdn_mrdl_it, idx_list, M7_gradient_map);
+}
+
+pair<bool, int> find_voltage_peak(const map_2d& M1_gradient_map, const int& llx,
+    const int& lly, const int& urx, const int& ury) {
+  int sum_x = 0;
+  int peak_count = 0;
+  map_2d::const_iterator y_upper_bound_it = M1_gradient_map.upper_bound(ury);
+  for (map_2d::const_iterator y_it = M1_gradient_map.lower_bound(lly);
+      y_it != y_upper_bound_it && y_it != M1_gradient_map.end();
+      y_it++) {
+    map_1d::const_iterator x_upper_bound_it = y_it->second.upper_bound(urx);
+    map_1d::const_iterator pre_x_it;
+    for (map_1d::const_iterator x_it = y_it->second.lower_bound(llx);
+        x_it != x_upper_bound_it && x_it != y_it->second.end();) {
+      pre_x_it = x_it;
+      x_it++;
+      if (x_it == y_it->second.end()) {
+        break;
+      }
+      if ((pre_x_it->second * x_it->second) < 0
+          && pre_x_it->second > x_it->second) {
+        double dx_dv = (x_it->first - pre_x_it->first) / (x_it->second - pre_x_it->second);
+        int zero_point_x = pre_x_it->first + int((0 - pre_x_it->second) * dx_dv);
+        cout << "peak: " << pre_x_it->first << " "
+          << y_it->first << " "
+          << pre_x_it->second << " -> "
+          << zero_point_x << " "
+          << y_it->first << " "
+          << " 0 -> "
+          << x_it->first << " "
+          << y_it->first << " "
+          << x_it->second
+          << endl;
+        sum_x += zero_point_x;
+        peak_count++;
+      }
+    }
+  }
+  if (peak_count > 0) {
+    return make_pair(true, int(sum_x / peak_count));
+  }
+  return make_pair(false, 0);
+}
+
+void gen_m1_fix_pdn(PDN& m6, PDN& m7, const map_2d& M1_gradient_map) {
+  list<PDN_METAL> insert_metal_list;
+  if (m7.get_horizontal_vertical() == m6.get_horizontal_vertical()) {
+    return;
+  }
+  PDN::first_index_tree_it pre_it1;
+  for (PDN::first_index_tree_it it1 = m7.first_tree_begin(); it1 != m7.first_tree_end();) {
+    pre_it1 = it1;
+    it1++;
+    if (it1 == m7.first_tree_end()) {
+      break;
+    }
+
+    // find M7 PG neighbor
+    //PDN::first_index_tree_it vdd1_it = pre_it1;
+    //PDN::first_index_tree_it vdd2_it = it1;
+    //PDN::first_index_tree_it gnd1_it = pre_it1;
+    //PDN::first_index_tree_it gnd2_it = it1;
+    //for (; vdd1_it != m7.first_tree_begin() && vdd1_it->second.begin()->second.net_type() != "Power"; vdd1_it--);
+    //for (; vdd2_it != m7.first_tree_end() && vdd2_it->second.begin()->second.net_type() != "Power"; vdd2_it++);
+    //if (vdd2_it == m7.first_tree_end()) { vdd2_it--; }
+    //for (; gnd1_it != m7.first_tree_begin() && gnd1_it->second.begin()->second.net_type() != "Ground"; gnd1_it--);
+    //for (; gnd2_it != m7.first_tree_end() && gnd2_it->second.begin()->second.net_type() != "Ground"; gnd2_it++);
+    //if (gnd2_it == m7.first_tree_end()) { gnd2_it--; }
+
+    int start_index_1 = min(it1->second.begin()->second.point_start_x(),
+        pre_it1->second.begin()->second.point_start_x());
+    PDN::second_index_tree_it pre_it1_back_it = pre_it1->second.end();
+    pre_it1_back_it--;
+    PDN::second_index_tree_it it1_back_it = it1->second.end();
+    it1_back_it--;
+    int end_index_1 = max(it1_back_it->second.point_end_x(),
+        pre_it1_back_it->second.point_end_x());
+    PDN::first_index_tree_it m6_lower_bound = m6.lower_bound_tree(start_index_1);
+    PDN::first_index_tree_it m6_upper_bound = m6.upper_bound_tree(end_index_1);
+    if (start_index_1 + m6_width*3 + m6_spacing*3 < m6_lower_bound->first) {
+      //map_2d::const_iterator y_upper_bound_it = M1_gradient_map.upper_bound(it1->first);
+      //for (map_2d::const_iterator y_it = M1_gradient_map.lower_bound(pre_it1->first);
+      //    y_it != y_upper_bound_it && y_it != M1_gradient_map.end();
+      //    y_it++) {
+      //  map_1d::const_iterator x_upper_bound_it = y_it->second.upper_bound(m6_lower_bound->first);
+      //  map_1d::const_iterator pre_x_it;
+      //  for (map_1d::const_iterator x_it = y_it->second.lower_bound(start_index_1);
+      //      x_it != x_upper_bound_it && x_it != y_it->second.end();) {
+      //      pre_x_it = x_it;
+      //      x_it++;
+      //      if (x_it == y_it->second.end()) {
+      //        break;
+      //      }
+      //      if ((pre_x_it->second * x_it->second) < 0
+      //          && pre_x_it->second > x_it->second) {
+      //        cout << "peak: " << pre_x_it->first << " "
+      //          << y_it->first << " "
+      //          << pre_x_it->second << " -> "
+      //          << x_it->first << " "
+      //          << y_it->first << " "
+      //          << x_it->second
+      //          << endl;
+      //      }
+      //  }
+      //}
+      pair<bool, int> res = find_voltage_peak(M1_gradient_map, start_index_1,
+          pre_it1->first, m6_lower_bound->first, it1->first);
+      if (res.first) {
+        //PDN::second_index_tree_it vdd1_lower_bound = vdd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd1_upper_bound = vdd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it vdd2_lower_bound = vdd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd2_upper_bound = vdd2_it->second.upper_bound(res.second);
+        //if (vdd1_lower_bound == vdd1_upper_bound
+        //  && vdd1_lower_bound != vdd1_it->second.begin()) {
+        //  vdd1_lower_bound--;
+        //}
+        //if (vdd2_lower_bound == vdd2_upper_bound
+        //  && vdd2_lower_bound != vdd2_it->second.begin()) {
+        //  vdd2_lower_bound--;
+        //}
+        //if ((res.second <= vdd1_lower_bound->second.point_end_x() &&
+        //      vdd1_lower_bound->second.get_payload().need_fix) ||
+        //  (res.second <= vdd2_lower_bound->second.point_end_x() &&
+        //      vdd2_lower_bound->second.get_payload().need_fix)) {
+        //  insert_metal_list.push_back(metal(
+        //}
+        //PDN::second_index_tree_it gnd1_lower_bound = gnd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd1_upper_bound = gnd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it gnd2_lower_bound = gnd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd2_upper_bound = gnd2_it->second.upper_bound(res.second);
+        //if (gnd1_lower_bound == gnd1_upper_bound
+        //  && gnd1_lower_bound != gnd1_it->second.begin()) {
+        //  gnd1_lower_bound--;
+        //}
+        //if (gnd2_lower_bound == gnd2_upper_bound
+        //  && gnd2_lower_bound != gnd2_it->second.begin()) {
+        //  gnd2_lower_bound--;
+        //}
+        PDN::second_index_tree_it pre_it1_lower_bound = pre_it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it pre_it1_upper_bound = pre_it1->second.upper_bound(res.second);
+        PDN::second_index_tree_it it1_lower_bound = it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it it1_upper_bound = it1->second.upper_bound(res.second);
+        if (pre_it1_lower_bound == pre_it1_upper_bound
+          && pre_it1_lower_bound != pre_it1->second.begin()) {
+          pre_it1_lower_bound--;
+        }
+        if (it1_lower_bound == it1_upper_bound
+          && it1_lower_bound != it1->second.begin()) {
+          it1_lower_bound--;
+        }
+        if ((res.second <= pre_it1_lower_bound->second.point_end_x() &&
+              pre_it1_lower_bound->second.get_payload().need_fix) ||
+          (res.second <= it1_lower_bound->second.point_end_x() &&
+              it1_lower_bound->second.get_payload().need_fix)) {
+          int group_mid_x = max(res.second, start_index_1 + (m6_width + m6_spacing) * 3 / 2);
+          group_mid_x = min(group_mid_x, m6_lower_bound->first - (m6_width + m6_spacing) * 3 / 2);
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x - m6_spacing/2 - m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x - m6_spacing/2 - m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Power")
+                ));
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x + m6_spacing/2 + m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x + m6_spacing/2 + m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Ground")
+                ));
+        }
+      }
+      cout << "#" << endl;
+    }
+    PDN::first_index_tree_it pre_it2;
+    for (PDN::first_index_tree_it it2 = m6_lower_bound;
+         it2 != m6_upper_bound && it2 != m6.first_tree_end();) {
+      pre_it2 = it2;
+      it2++;
+      if (it2 == m6.first_tree_end()) {
+        break;
+      }
+      if (pre_it2->first + m6_width*3 + m6_spacing*3 >= it2->first) {
+        continue;
+      }
+      //map_2d::const_iterator y_upper_bound_it = M1_gradient_map.upper_bound(it1->first);
+      //for (map_2d::const_iterator y_it = M1_gradient_map.lower_bound(pre_it1->first);
+      //    y_it != y_upper_bound_it && y_it != M1_gradient_map.end();
+      //    y_it++) {
+      //  map_1d::const_iterator x_upper_bound_it = y_it->second.upper_bound(it2->first);
+      //  map_1d::const_iterator pre_x_it;
+      //  for (map_1d::const_iterator x_it = y_it->second.lower_bound(pre_it2->first);
+      //      x_it != x_upper_bound_it && x_it != y_it->second.end();) {
+      //      pre_x_it = x_it;
+      //      x_it++;
+      //      if (x_it == y_it->second.end()) {
+      //        break;
+      //      }
+      //      if ((pre_x_it->second * x_it->second) < 0
+      //          && pre_x_it->second > x_it->second) {
+      //        cout << "peak: " << pre_x_it->first << " "
+      //          << y_it->first << " "
+      //          << pre_x_it->second << " -> "
+      //          << x_it->first << " "
+      //          << y_it->first << " "
+      //          << x_it->second
+      //          << endl;
+      //      }
+      //  }
+      //}
+      pair<bool, int> res = find_voltage_peak(M1_gradient_map, pre_it2->first,
+          pre_it1->first, it2->first, it1->first);
+      if (res.first) {
+        //PDN::second_index_tree_it vdd1_lower_bound = vdd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd1_upper_bound = vdd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it vdd2_lower_bound = vdd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd2_upper_bound = vdd2_it->second.upper_bound(res.second);
+        //if (vdd1_lower_bound == vdd1_upper_bound
+        //  && vdd1_lower_bound != vdd1_it->second.begin()) {
+        //  vdd1_lower_bound--;
+        //}
+        //if (vdd2_lower_bound == vdd2_upper_bound
+        //  && vdd2_lower_bound != vdd2_it->second.begin()) {
+        //  vdd2_lower_bound--;
+        //}
+        //if ((res.second <= vdd1_lower_bound->second.point_end_x() &&
+        //      vdd1_lower_bound->second.get_payload().need_fix) ||
+        //  (res.second <= vdd2_lower_bound->second.point_end_x() &&
+        //      vdd2_lower_bound->second.get_payload().need_fix)) {
+        //  insert_metal_list.push_back(metal(
+        //}
+        //PDN::second_index_tree_it gnd1_lower_bound = gnd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd1_upper_bound = gnd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it gnd2_lower_bound = gnd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd2_upper_bound = gnd2_it->second.upper_bound(res.second);
+        //if (gnd1_lower_bound == gnd1_upper_bound
+        //  && gnd1_lower_bound != gnd1_it->second.begin()) {
+        //  gnd1_lower_bound--;
+        //}
+        //if (gnd2_lower_bound == gnd2_upper_bound
+        //  && gnd2_lower_bound != gnd2_it->second.begin()) {
+        //  gnd2_lower_bound--;
+        //}
+        PDN::second_index_tree_it pre_it1_lower_bound = pre_it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it pre_it1_upper_bound = pre_it1->second.upper_bound(res.second);
+        PDN::second_index_tree_it it1_lower_bound = it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it it1_upper_bound = it1->second.upper_bound(res.second);
+        if (pre_it1_lower_bound == pre_it1_upper_bound
+          && pre_it1_lower_bound != pre_it1->second.begin()) {
+          pre_it1_lower_bound--;
+        }
+        if (it1_lower_bound == it1_upper_bound
+          && it1_lower_bound != it1->second.begin()) {
+          it1_lower_bound--;
+        }
+        if ((res.second <= pre_it1_lower_bound->second.point_end_x() &&
+              pre_it1_lower_bound->second.get_payload().need_fix) ||
+          (res.second <= it1_lower_bound->second.point_end_x() &&
+              it1_lower_bound->second.get_payload().need_fix)) {
+          int group_mid_x = max(res.second, pre_it2->first + (m6_width + m6_spacing) * 3 / 2);
+          group_mid_x = min(group_mid_x, it2->first - (m6_width + m6_spacing) * 3 / 2);
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x - m6_spacing/2 - m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x - m6_spacing/2 - m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Power")
+                ));
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x + m6_spacing/2 + m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x + m6_spacing/2 + m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Ground")
+                ));
+        }
+      }
+      cout << "#" << endl;
+    }
+    // end_index_1 > right-most m6 metal
+    if (m6_upper_bound == m6.first_tree_end()) {
+      PDN::first_index_tree_it m6_tail = m6.first_tree_end();
+      m6_tail--;
+      if (m6_tail->first + m6_width*3 + m6_spacing*3 >= end_index_1) {
+        continue;
+      }
+      //map_2d::const_iterator y_upper_bound_it = M1_gradient_map.upper_bound(it1->first);
+      //for (map_2d::const_iterator y_it = M1_gradient_map.lower_bound(pre_it1->first);
+      //    y_it != y_upper_bound_it && y_it != M1_gradient_map.end();
+      //    y_it++) {
+      //  map_1d::const_iterator x_upper_bound_it = y_it->second.upper_bound(end_index_1);
+      //  map_1d::const_iterator pre_x_it;
+      //  for (map_1d::const_iterator x_it = y_it->second.lower_bound(m6_tail->first);
+      //      x_it != x_upper_bound_it && x_it != y_it->second.end();) {
+      //      pre_x_it = x_it;
+      //      x_it++;
+      //      if (x_it == y_it->second.end()) {
+      //        break;
+      //      }
+      //      if ((pre_x_it->second * x_it->second) < 0
+      //          && pre_x_it->second > x_it->second) {
+      //        cout << "peak: " << pre_x_it->first << " "
+      //          << y_it->first << " "
+      //          << pre_x_it->second << " -> "
+      //          << x_it->first << " "
+      //          << y_it->first << " "
+      //          << x_it->second
+      //          << endl;
+      //      }
+      //  }
+      //}
+      pair<bool, int> res = find_voltage_peak(M1_gradient_map, m6_tail->first,
+          pre_it1->first, end_index_1, it1->first);
+      if (res.first) {
+        //PDN::second_index_tree_it vdd1_lower_bound = vdd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd1_upper_bound = vdd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it vdd2_lower_bound = vdd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it vdd2_upper_bound = vdd2_it->second.upper_bound(res.second);
+        //if (vdd1_lower_bound == vdd1_upper_bound
+        //  && vdd1_lower_bound != vdd1_it->second.begin()) {
+        //  vdd1_lower_bound--;
+        //}
+        //if (vdd2_lower_bound == vdd2_upper_bound
+        //  && vdd2_lower_bound != vdd2_it->second.begin()) {
+        //  vdd2_lower_bound--;
+        //}
+        //if ((res.second <= vdd1_lower_bound->second.point_end_x() &&
+        //      vdd1_lower_bound->second.get_payload().need_fix) ||
+        //  (res.second <= vdd2_lower_bound->second.point_end_x() &&
+        //      vdd2_lower_bound->second.get_payload().need_fix)) {
+        //  insert_metal_list.push_back(metal(
+        //}
+        //PDN::second_index_tree_it gnd1_lower_bound = gnd1_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd1_upper_bound = gnd1_it->second.upper_bound(res.second);
+        //PDN::second_index_tree_it gnd2_lower_bound = gnd2_it->second.lower_bound(res.second);
+        //PDN::second_index_tree_it gnd2_upper_bound = gnd2_it->second.upper_bound(res.second);
+        //if (gnd1_lower_bound == gnd1_upper_bound
+        //  && gnd1_lower_bound != gnd1_it->second.begin()) {
+        //  gnd1_lower_bound--;
+        //}
+        //if (gnd2_lower_bound == gnd2_upper_bound
+        //  && gnd2_lower_bound != gnd2_it->second.begin()) {
+        //  gnd2_lower_bound--;
+        //}
+        PDN::second_index_tree_it pre_it1_lower_bound = pre_it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it pre_it1_upper_bound = pre_it1->second.upper_bound(res.second);
+        PDN::second_index_tree_it it1_lower_bound = it1->second.lower_bound(res.second);
+        PDN::second_index_tree_it it1_upper_bound = it1->second.upper_bound(res.second);
+        if (pre_it1_lower_bound == pre_it1_upper_bound
+          && pre_it1_lower_bound != pre_it1->second.begin()) {
+          pre_it1_lower_bound--;
+        }
+        if (it1_lower_bound == it1_upper_bound
+          && it1_lower_bound != it1->second.begin()) {
+          it1_lower_bound--;
+        }
+        if ((res.second <= pre_it1_lower_bound->second.point_end_x() &&
+              pre_it1_lower_bound->second.get_payload().need_fix) ||
+          (res.second <= it1_lower_bound->second.point_end_x() &&
+              it1_lower_bound->second.get_payload().need_fix)) {
+          int group_mid_x = max(res.second, m6_tail->first + (m6_width + m6_spacing) * 3 / 2);
+          group_mid_x = min(group_mid_x, end_index_1 - (m6_width + m6_spacing) * 3 / 2);
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x - m6_spacing/2 - m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x - m6_spacing/2 - m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Power")
+                ));
+          insert_metal_list.push_back(
+              PDN_METAL( (group_mid_x + m6_spacing/2 + m6_width/2) - m6_width/2,
+                pre_it1->first,
+                (group_mid_x + m6_spacing/2 + m6_width/2) + m6_width/2,
+                it1->first,
+                m6.get_metal_layer(),
+                m6.get_horizontal_vertical(),
+                string("Ground")
+                ));
+        }
+      }
+      cout << "#" << endl;
+    }
+  }
+  for (list<PDN_METAL>::iterator metal_it = insert_metal_list.begin();
+        metal_it != insert_metal_list.end(); metal_it++) {
+    m6.insert(*metal_it);
+    cout << "INSERT M6 "
+      << *metal_it << endl;
+  }
+}
+
+void scale_m7_width(PDN& m7, PDN& mrdl,
+    const list<int>& idx_list, const map_2d& M7_gradient_map) {
+  for (PDN::first_index_tree_it it1 = m7.first_tree_begin();
+      it1 != m7.first_tree_end(); it1++) {
+    //bool need_fix = false;
+    //string current_net_type;
+    PDN::second_index_tree_it need_fix_it = it1->second.end();
+    for (PDN::second_index_tree_it it2 = it1->second.begin();
+        it2 != it1->second.end();) {
+      // identifiy current M7 need IR fix
+      if(it2->second.get_payload().need_fix) {
+        //need_fix_it = it2;
+        // determinate width scaling range
+        PDN::first_index_tree_it mrdl_lower_bound
+          = mrdl.lower_bound_tree(it2->second.point_start_x());
+        PDN::first_index_tree_it mrdl_upper_bound
+          = mrdl.upper_bound_tree(it2->second.point_end_x());
+        if (mrdl_lower_bound == mrdl_upper_bound
+          && mrdl_lower_bound != mrdl.first_tree_begin()) {
+          mrdl_lower_bound--;
+        }
+        while ((mrdl_lower_bound != mrdl.first_tree_begin())
+          && (mrdl_lower_bound->second.begin()->second.net_type()
+            != it2->second.net_type())) {
+          mrdl_lower_bound--;
+        }
+        while ((mrdl_upper_bound != mrdl.first_tree_end())
+          && (mrdl_upper_bound->second.begin()->second.net_type()
+            != it2->second.net_type())) {
+          mrdl_upper_bound++;
+        }
+        int llx = (mrdl_lower_bound->second.begin()->second.net_type()
+            != it2->second.net_type())
+                ? it1->second.begin()->second.point_start_x()
+                : mrdl_lower_bound->first;
+        PDN::second_index_tree_it m7_tail = it1->second.end();
+        m7_tail--;
+        int urx = (mrdl_upper_bound == mrdl.first_tree_end()) ||
+                    (mrdl_upper_bound->second.begin()->second.net_type()
+                      != it2->second.net_type())
+                ? m7_tail->second.point_end_x()
+                : mrdl_upper_bound->first;
+        // find center point
+        pair<bool, int> res = find_voltage_peak(M7_gradient_map, llx,
+            it2->second.start_y(), urx, it2->second.end_y());
+        // scaling M7 width
+        PDN::second_index_tree_it m7_scale_start = it1->second.lower_bound(llx);
+        if (m7_scale_start == it1->second.upper_bound(llx)
+            && m7_scale_start != it1->second.begin()) {
+          m7_scale_start--;
+        }
+        // find the m7 next to mrdl_upper_bound as end() iterator
+        PDN::second_index_tree_it m7_scale_end = it1->second.lower_bound(urx);
+        for (PDN::second_index_tree_it m7_it = m7_scale_start;
+            m7_it != m7_scale_end; m7_it++) {
+          int m7_mid_x = (m7_it->second.point_start_x() + m7_it->second.point_end_x()) / 2;
+          // calc scale ratio
+          float m7_scale_ratio = 1.0;
+          if (res.first) {
+            if (m7_it->second.point_start_x() <= llx
+                || m7_it->second.point_end_x() >= urx) {
+              m7_scale_ratio = m7_max_scale_ratio;
+            } else if (m7_mid_x > llx && m7_mid_x <= res.second) {
+              m7_scale_ratio = m7_max_scale_ratio
+                + (1 - m7_max_scale_ratio) * (m7_mid_x - llx) / (res.second - llx);
+            } else if (m7_mid_x < urx && m7_mid_x > res.second) {
+              m7_scale_ratio = 1
+                + (m7_max_scale_ratio - 1) * (m7_mid_x - res.second) / (urx - res.second);
+            }
+          } else {
+            if (llx == it1->second.begin()->second.point_start_x()) {
+              m7_scale_ratio = 1
+                + (m7_max_scale_ratio - 1) * (m7_mid_x - llx) / (urx - llx);
+            } else if (urx == m7_tail->second.point_end_x()) {
+              m7_scale_ratio = m7_max_scale_ratio
+                + (1 - m7_max_scale_ratio) * (m7_mid_x - llx) / (urx - llx);
+            }
+          }
+          // scaling metal
+          cout << "PROCESSING X" << m7_scale_ratio
+            << " " << m7_it->second.point_start_x()
+            << " " << m7_it->second.point_start_y()
+            << " " << m7_it->second.point_end_x()
+            << " " << m7_it->second.point_end_y()
+            << " " << m7_it->second.point_width() << endl;
+          m7_it->second.shrink_extend(0, (m7_scale_ratio * m7_width / 2) - m7_it->second.point_width()/2,
+              0, (m7_scale_ratio * m7_width / 2) - m7_it->second.point_width()/2);
+          cout << "RESULT " << m7_it->second.point_start_x()
+            << " " << m7_it->second.point_start_y()
+            << " " << m7_it->second.point_end_x()
+            << " " << m7_it->second.point_end_y()
+            << " " << m7_it->second.point_width() << endl;
+        }
+        // starting from the m7 next to mrdl_upper_bound
+        it2 = m7_scale_end;
+      } else {
+        it2++;
+      }
+    }
+    //if(need_fix_it == it1->second.end()) {
+    //  continue;
+    //}
+  }
+}
+//void gen_voltage_hotspot(list<rect>& hotspot_list, const map_2d& ir_map) {
+//  int temp_llx;
+//  int temp_lly;
+//  int temp_urx;
+//  int temp_ury;
+//
+//  for (map_2d::iterator y_it = ir_map.begin();
+//        y_it != ir_map.end(); y_it++) {
+//    for (map_1d::iterator x_it = y_it->begin();
+//          x_it != y_it->end(); x_it++) {
+//
+//    }
+//  }
+//}
+//void import_ir_map(map_2d& ir_map, istream& ir_map_file) {
+//  string line;
+//  int x;
+//  int y;
+//  float value;
+//
+//  while (getline(ir_map_file, line)) {
+//    stringstream file_line(line);
+//    char buf[256];
+//    file_line.getline(buf, 256, '_');
+//    x = atoi(buf);
+//    file_line.getline(buf, 256, ',');
+//    y = atoi(buf);
+//    file_line.getline(buf, 256);
+//    value = atof(buf);
+//
+//    ir_map[y][x] = value;
+//  }
+//}
 void import_ir_map(list<PDN>& pdns_list, istream& ir_map_file) {
   string line;
   int x;
@@ -496,29 +1058,94 @@ void import_ir_map(list<PDN>& pdns_list, istream& ir_map_file) {
       int second_idx =
           (pdn_it->get_horizontal_vertical() == pdn_model::vertical) ? temp.y
                                                                      : temp.x;
+      PDN::first_index_tree_it first_lower_bound =
+          pdn_it->lower_bound_tree(first_idx);
       PDN::first_index_tree_it first_upper_bound =
           pdn_it->upper_bound_tree(first_idx);
-      first_upper_bound++;
+      if (first_upper_bound == first_lower_bound) {
+        if (first_lower_bound != pdn_it->first_tree_begin()) {
+          first_lower_bound--;
+        }
+        if (first_upper_bound != pdn_it->first_tree_end()) {
+          first_upper_bound++;
+        }
+      }
       for (PDN::first_index_tree_it first_it =
-               pdn_it->lower_bound_tree(first_idx);
+               first_lower_bound;
            first_it != first_upper_bound &&
                first_it != pdn_it->first_tree_end();
            first_it++) {
+        PDN::second_index_tree_it second_lower_bound =
+            first_it->second.lower_bound(second_idx);
         PDN::second_index_tree_it second_upper_bound =
             first_it->second.upper_bound(second_idx);
-        second_upper_bound++;
+        if (second_upper_bound == second_lower_bound) {
+          if (second_lower_bound != first_it->second.begin()) {
+            second_lower_bound--;
+          }
+          //if (second_upper_bound != first_it->second.end()) {
+          //  second_upper_bound++;
+          //}
+        }
+        //second_upper_bound++;
         for (PDN::second_index_tree_it second_it =
-                 first_it->second.lower_bound(second_idx);
+                 second_lower_bound;
              second_it != second_upper_bound &&
                  second_it != first_it->second.end();
              second_it++) {
           // if(abs(second_it->second.get_payload()) > abs(value)) {
           // second_it->second.get_payload().ir_map_list.push_back(ir_map::ir_map_element(x,
           // y, value));
-          second_it->second.get_payload().ir_map_list.push_back(temp);
           //}
+          int tail = (pdn_it->get_horizontal_vertical() == pdn_model::vertical)
+                          ? second_it->second.point_end_y()
+                          : second_it->second.point_end_x();
+          if (second_idx <= tail) {
+            second_it->second.get_payload().ir_map_list.push_back(temp);
+            if (temp.value > threshold_drop_ratio) {
+              second_it->second.get_payload().need_fix = true;
+            }
+          }
         }
       }
     }
   }
+}
+void import_ir_gradient_map(map_2d& ir_gradient, istream& ir_gradient_file) {
+  string line;
+  int x;
+  int y;
+  float value;
+
+  map_2d::iterator first_it = ir_gradient.begin();
+  map_1d::iterator second_it;
+
+  while (getline(ir_gradient_file, line)) {
+    stringstream file_line(line);
+    char buf[256];
+    file_line.getline(buf, 256, '_');
+    x = atoi(buf);
+    file_line.getline(buf, 256, ',');
+    y = atoi(buf);
+    file_line.getline(buf, 256);
+    value = atof(buf);
+    // speed up version of 'ir_gradient[y][x] = value;'
+    map_2d::iterator result_it = ir_gradient.insert(first_it, make_pair(y, map_1d()));
+    if (result_it != first_it) {
+      first_it = result_it;
+      second_it = result_it->second.begin();
+    }
+    second_it = first_it->second.insert(second_it, make_pair(x, value));
+  }
+
+  //unsigned count = 0;
+  //for (map_2d::iterator y_it = ir_gradient.begin();
+  //      y_it != ir_gradient.end(); y_it++) {
+  //  for (map_1d::iterator x_it = y_it->second.begin();
+  //        x_it != y_it->second.end(); x_it++) {
+  //    count++;
+  //  }
+  //}
+  //cout << count << endl;
+
 }
