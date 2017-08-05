@@ -59,8 +59,11 @@ int main(int argc, char** argv) {
       po::value<string>(),
       "set row block via only output file path")(
       "ir_map", po::value<string>(), "set ir map file path")(
-      "ir_gradient_m7", po::value<string>(), "set M7 ir gradient map file path")(
-      "ir_gradient_m1", po::value<string>(), "set M7 i1 gradient map file path")(
+      "ir_gradient_m7",
+      po::value<string>(),
+      "set M7 ir gradient map file path")("ir_gradient_m1",
+                                          po::value<string>(),
+                                          "set M7 i1 gradient map file path")(
       "pdn_block", po::value<string>(), "set pdn block file path")(
       "pdn_block_output",
       po::value<string>(),
@@ -165,18 +168,22 @@ int main(int argc, char** argv) {
   }
 
   if (vm.count("ir_gradient_m1") && vm.count("ir_gradient_m7")) {
-    cout << "# IR drop gradient on M1 file path is " << vm["ir_gradient_m1"].as<string>() << endl;
+    cout << "# IR drop gradient on M1 file path is "
+         << vm["ir_gradient_m1"].as<string>() << endl;
     ir_gradient_m1_file.open(vm["ir_gradient_m1"].as<string>().c_str());
     if (!ir_gradient_m1_file.is_open()) {
-      cerr << "Cannot open file " << vm["ir_gradient_m1"].as<string>().c_str() << endl;
+      cerr << "Cannot open file " << vm["ir_gradient_m1"].as<string>().c_str()
+           << endl;
       use_ir_gradient_map = false;
     } else {
       use_ir_gradient_map = true;
     }
-    cout << "# IR drop gradient on M7 file path is " << vm["ir_gradient_m7"].as<string>() << endl;
+    cout << "# IR drop gradient on M7 file path is "
+         << vm["ir_gradient_m7"].as<string>() << endl;
     ir_gradient_m7_file.open(vm["ir_gradient_m7"].as<string>().c_str());
     if (!ir_gradient_m7_file.is_open()) {
-      cerr << "Cannot open file " << vm["ir_gradient_m7"].as<string>().c_str() << endl;
+      cerr << "Cannot open file " << vm["ir_gradient_m7"].as<string>().c_str()
+           << endl;
       use_ir_gradient_map = false;
     } else {
       use_ir_gradient_map = true;
@@ -200,31 +207,32 @@ int main(int argc, char** argv) {
   pdn_it = pdns_list.begin();
   cout << "# before area" << endl;
   for (pdn_it++; pdn_it != pdns_list.end(); pdn_it++) {
-    cout << "# " << pdn_layers[pdn_it->get_metal_layer()] << " AREA: "
-      << pdn_it->metal_area() << endl;
+    cout << "# " << pdn_layers[pdn_it->get_metal_layer()]
+         << " AREA: " << pdn_it->metal_area() << endl;
   }
 
   // do something on here
   // split M7 by M6 to grid
   pdn_it = pdns_list.begin();
-  pdn_it++; // M6
+  pdn_it++;  // M6
   list<PDN>::iterator target_pdn_it = pdns_list.end();
-  target_pdn_it--; target_pdn_it--; // M7
+  target_pdn_it--;
+  target_pdn_it--;  // M7
   list<int> idx_list;
   for (PDN::first_index_tree_it idx_it = pdn_it->first_tree_begin();
-      idx_it != pdn_it->first_tree_end();
-      idx_it++) {
+       idx_it != pdn_it->first_tree_end();
+       idx_it++) {
     idx_list.push_back(idx_it->first);
   }
   pdn_to_grid(*target_pdn_it, idx_list);
   // import ir map
-  //map_2d ir_map;
+  // map_2d ir_map;
   map_2d m1_gradient_map;
   map_2d m7_gradient_map;
 
   if (use_ir_map) {
     import_ir_map(pdns_list, ir_map_file);
-    //gen_voltage_hotspot(hotspot_list, ir_map);
+    // gen_voltage_hotspot(hotspot_list, ir_map);
     // mod PDN
     if (use_ir_gradient_map) {
       import_ir_gradient_map(m1_gradient_map, ir_gradient_m1_file);
@@ -252,8 +260,8 @@ int main(int argc, char** argv) {
     print_pdn_block_pdn_tree(*pdn_it,
                              pdn_layers[pdn_it->get_metal_layer()],
                              pdn_block_output_stream);
-    cout << "# " << pdn_layers[pdn_it->get_metal_layer()] << " AREA: "
-      << pdn_it->metal_area() << endl;
+    cout << "# " << pdn_layers[pdn_it->get_metal_layer()]
+         << " AREA: " << pdn_it->metal_area() << endl;
   }
 
   // print .via section

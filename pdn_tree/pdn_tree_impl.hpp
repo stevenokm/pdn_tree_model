@@ -242,8 +242,8 @@ typename pdn_tree<T>::iterator pdn_tree<T>::insert(
           second_map.upper_bound(source_metal.point_start_y());
       pre_metal_it--;
       // if collision, insert exclusive part to pdn model
-      if (pre_metal_it->second.point_end_y() > source_metal.point_start_y()
-          && pre_metal_it != second_map.begin()) {
+      if (pre_metal_it->second.point_end_y() > source_metal.point_start_y() &&
+          pre_metal_it != second_map.begin()) {
         new_lly = pre_metal_it->second.point_end_y();
       }
     }
@@ -261,7 +261,7 @@ typename pdn_tree<T>::iterator pdn_tree<T>::insert(
   } else if (layer_orientation == pdn_model::horizontal) {
     ret_1 = metal_first_index_tree.insert(first_index_tree_element(
         source_metal.point_start_y(), second_index_tree()));
-    //ret_2 = ret_1.first->second.insert(second_index_tree_element(
+    // ret_2 = ret_1.first->second.insert(second_index_tree_element(
     //    source_metal.point_start_x(), metal<T>(source_metal)));
 
     int new_llx = source_metal.point_start_x();
@@ -273,8 +273,8 @@ typename pdn_tree<T>::iterator pdn_tree<T>::insert(
         pre_metal_it--;
       }
       // if collision, insert exclusive part to pdn model
-      if (pre_metal_it->second.point_end_x() > source_metal.point_start_x()
-          && pre_metal_it != second_map.begin()) {
+      if (pre_metal_it->second.point_end_x() > source_metal.point_start_x() &&
+          pre_metal_it != second_map.begin()) {
         new_llx = pre_metal_it->second.point_end_x();
       }
     }
@@ -589,9 +589,9 @@ typename pdn_tree<T>::first_index_tree_it pdn_tree<T>::lower_bound_tree(
 template <typename T>
 long long unsigned pdn_tree<T>::metal_area() {
   long long unsigned area = 0;
-  for (pdn_tree<T>::iterator it = this->begin();
-        it != this->end(); it++) {
-    area += (( (long long unsigned) it->end_x() - it->start_x()) * (it->end_y() - it->start_y()));
+  for (pdn_tree<T>::iterator it = this->begin(); it != this->end(); it++) {
+    area += (((long long unsigned)it->end_x() - it->start_x()) *
+             (it->end_y() - it->start_y()));
   }
   return area;
 }

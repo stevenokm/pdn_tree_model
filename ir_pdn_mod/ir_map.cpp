@@ -6,9 +6,9 @@ ostream& operator<<(ostream& out,
                     const ir_map::ir_map_element& ir_map_element) {
   out << std::fixed;
   std::streamsize ss = out.precision();
-  return out << endl
-    << "# " << ir_map_element.x << " " << ir_map_element.y << " "
-             << std::setprecision(9) << ir_map_element.value << std::setprecision(ss);
+  return out << endl << "# " << ir_map_element.x << " " << ir_map_element.y
+             << " " << std::setprecision(9) << ir_map_element.value
+             << std::setprecision(ss);
 }
 
 istream& operator>>(istream& in, ir_map::ir_map_element& ir_map_element) {
@@ -41,5 +41,4 @@ ir_map::ir_map_element::ir_map_element(int x, int y, double value)
 
 ir_map::ir_map_element::ir_map_element() {}
 
-ir_map::ir_map()
-    : need_fix(false) {}
+ir_map::ir_map() : need_fix(false) {}

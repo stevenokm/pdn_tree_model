@@ -26,8 +26,8 @@ using pdn_model::orientation;
 
 typedef pdn_tree<ir_map> PDN;
 typedef pdn_model::metal<ir_map> PDN_METAL;
-typedef map< int, float > map_1d;
-typedef map< int, map_1d > map_2d;
+typedef map<int, float> map_1d;
+typedef map<int, map_1d> map_2d;
 
 const int sample_x_stepping = 100;
 const int sample_start_time = 150;  // ps
@@ -80,14 +80,22 @@ void gen_two_layer_via(PDN& PDN1,
 
 void pdn_to_grid(PDN& pdn, list<int> second_index_list);
 
-void mod_pdn_block_list(list<PDN>& pdns_list, const map_2d& M1_gradient_map,
-    const map_2d& M7_gradient_map);
-pair<bool, int> find_voltage_peak(const map_2d& M1_gradient_map, const int& llx, const int& lly, const int& urx, const int& ury);
+void mod_pdn_block_list(list<PDN>& pdns_list,
+                        const map_2d& M1_gradient_map,
+                        const map_2d& M7_gradient_map);
+pair<bool, int> find_voltage_peak(const map_2d& M1_gradient_map,
+                                  const int& llx,
+                                  const int& lly,
+                                  const int& urx,
+                                  const int& ury);
 void gen_m1_fix_pdn(PDN& m6, PDN& m7, const map_2d& M1_gradient_map);
-//void gen_voltage_hotspot(list<rect>& hotspot_list, const map_2d& ir_map);
-//void import_ir_map(map_2d& ir_map, istream& ir_map_file);
+// void gen_voltage_hotspot(list<rect>& hotspot_list, const map_2d& ir_map);
+// void import_ir_map(map_2d& ir_map, istream& ir_map_file);
 void import_ir_map(list<PDN>& pdns_list, istream& ir_map_file);
 void import_ir_gradient_map(map_2d& ir_gradient, istream& ir_gradient_file);
-void scale_m7_width(PDN& m7, PDN& mrdl, const list<int>& idx_list, const map_2d& M7_gradient_map);
+void scale_m7_width(PDN& m7,
+                    PDN& mrdl,
+                    const list<int>& idx_list,
+                    const map_2d& M7_gradient_map);
 
 #endif
