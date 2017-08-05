@@ -269,7 +269,9 @@ typename pdn_tree<T>::iterator pdn_tree<T>::insert(
     if (!second_map.empty()) {
       second_index_tree_it pre_metal_it =
           second_map.upper_bound(source_metal.point_start_x());
-      pre_metal_it--;
+      if (pre_metal_it != second_map.begin()) {
+        pre_metal_it--;
+      }
       // if collision, insert exclusive part to pdn model
       if (pre_metal_it->second.point_end_x() > source_metal.point_start_x()
           && pre_metal_it != second_map.begin()) {
