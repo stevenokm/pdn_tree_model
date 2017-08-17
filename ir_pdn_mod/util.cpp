@@ -64,6 +64,8 @@ void pdn_init_conf(vector<string>& pdn_layers,
 
 void print_vias(int x,
                 int y,
+                int width,
+                int height,
                 list<string>& via_list,
                 ostream& to_file,
                 ostream& sample_spice_file) {
@@ -72,7 +74,8 @@ void print_vias(int x,
   for (list<string>::iterator it = via_list.begin(); it != via_list.end();
        it++) {
     to_file << ".via " << (float)x / 1000 << " " << (float)y / 1000 << " "
-            << *it << endl;
+            << *it << " " << (float)width / 1000 << " " << (float)height / 1000
+            << endl;
     // template Nv6_18327251699464
     stringstream via_name;
     via_name << *it << x << "_" << y;
@@ -450,12 +453,16 @@ void gen_two_layer_via(PDN& PDN1,
         if (PDN1.get_horizontal_vertical() == pdn_model::vertical) {
           print_vias(it1->point_start_x(),
                      it2->point_start_y(),
+                     it1->point_width(),
+                     it2->point_width(),
                      via_list,
                      pdn_block_output_stream,
                      sample_spice_file);
         } else if (PDN1.get_horizontal_vertical() == pdn_model::horizontal) {
           print_vias(it2->point_start_x(),
                      it1->point_start_y(),
+                     it2->point_width(),
+                     it1->point_width(),
                      via_list,
                      pdn_block_output_stream,
                      sample_spice_file);
